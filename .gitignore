@@ -1,0 +1,28 @@
+# Environment & Secrets (NEVER commit real API keys or DB passwords)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Runtime uploads & temporary artifacts
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/backend/
+*.log
+.DS_Store
+Thumbs.db

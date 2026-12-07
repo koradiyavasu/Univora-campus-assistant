@@ -1,0 +1,121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Univora Document & Ingestion API",
+    "version": "1.0.0",
+    "description": "Document upload, parsing status, and circular lifecycle for Screen 3"
+  },
+  "paths": {
+    "/api/admin/documents": {
+      "get": {
+        "summary": "List Documents",
+        "description": "Retrieve documents with status filter and pagination",
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "Ready", "Processing", "Deactivated", "Failed"] } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of documents matching filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "format": "uuid" },
+                          "title": { "type": "string" },
+                          "category": { "type": "string" },
+                          "effective_from": { "type": "string", "format": "date" },
+                          "status": { "type": "string" },
+                          "chunks_count": { "type": "integer" },
+                          "file_format": { "type": "string" },
+                          "error_message": { "type": "string", "nullable": true }
+                        }
+                      }
+                    },
+                    "total": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload Circular",
+        "description": "Upload a PDF, DOCX, or TXT file (up to 20MB) and trigger background ingestion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file", "category", "effective_from"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "category": { "type": "string", "example": "Examinations" },
+                  "effective_from": { "type": "string", "format": "date", "example": "2026-10-12" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Upload received; background ingestion initiated with status Processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": { "type": "string", "format": "uuid" },
+                    "status": { "type": "string", "example": "Processing" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid file type or size exceeds 20MB" }
+        }
+      }
+    },
+    "/api/admin/documents/{id}/status": {
+      "patch": {
+        "summary": "Update Document Status",
+        "description": "Activate or Deactivate a circular",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["Ready", "Deactivated"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Status updated successfully" } }
+      }
+    },
+    "/api/admin/documents/{id}/reindex": {
+      "post": {
+        "summary": "Re-index Document",
+        "description": "Reprocess text extraction, chunking, and embeddings for a document version",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "202": { "description": "Re-indexing task queued" } }
+      }
+    }
+  }
+}
+

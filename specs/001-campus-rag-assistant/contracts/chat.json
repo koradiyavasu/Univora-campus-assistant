@@ -1,0 +1,112 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Univora Student Chat & Feedback API",
+    "version": "1.0.0",
+    "description": "Student-facing conversational RAG interface and rating submission for Screen 6"
+  },
+  "paths": {
+    "/api/chat/init": {
+      "get": {
+        "summary": "Chat Widget Boot Config",
+        "description": "Public initialization payload for the chat widget (bot name, brand color, welcome text, suggested questions)",
+        "responses": {
+          "200": {
+            "description": "Public widget configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bot_name": { "type": "string", "example": "Campus Assistant" },
+                    "brand_color": { "type": "string", "example": "#0F766E" },
+                    "welcome_message": { "type": "string" },
+                    "suggested_questions": { "type": "array", "items": { "type": "string" } },
+                    "launcher_position": { "type": "string", "example": "Bottom right" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "summary": "Submit Student Question",
+        "description": "Submit a question, retrieve grounded passages, and return an answer with verified citations",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "question": { "type": "string", "example": "When does the exam form close?" },
+                  "session_token": { "type": "string", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Grounded answer with citations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": { "type": "string", "format": "uuid" },
+                    "session_token": { "type": "string" },
+                    "answer": { "type": "string", "example": "The last date is 28 Oct 2026." },
+                    "result_status": { "type": "string", "enum": ["Answered", "No source"] },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "document_title": { "type": "string", "example": "Exam-form-notice.pdf" },
+                          "page_number": { "type": "integer", "example": 1 },
+                          "displayed_reference": { "type": "string", "example": "Source: Exam-form-notice.pdf, p.1" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "description": "Hourly rate limit exceeded. Please try again later." }
+        }
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "summary": "Submit Answer Feedback",
+        "description": "Rate an answer as Helpful or Not helpful",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["message_id", "rating"],
+                "properties": {
+                  "message_id": { "type": "string", "format": "uuid" },
+                  "rating": { "type": "string", "enum": ["Helpful", "Not helpful"] },
+                  "comment": { "type": "string", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Feedback recorded" }
+        }
+      }
+    }
+  }
+}
+

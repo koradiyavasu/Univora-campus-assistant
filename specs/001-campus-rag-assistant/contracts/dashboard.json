@@ -1,0 +1,106 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Univora Overview Dashboard & Conversations Analytics API",
+    "version": "1.0.0",
+    "description": "Metrics, processing status, needs attention review, and conversation history for Screens 2 & 5"
+  },
+  "paths": {
+    "/api/admin/dashboard/overview": {
+      "get": {
+        "summary": "Overview Health Metrics",
+        "description": "Retrieve 4 top stat cards, recent processing table, and needs attention box for Screen 2",
+        "responses": {
+          "200": {
+            "description": "Dashboard overview payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stats": {
+                      "type": "object",
+                      "properties": {
+                        "active_documents": { "type": "integer", "example": 14 },
+                        "searchable_chunks": { "type": "integer", "example": 412 },
+                        "questions_this_week": { "type": "integer", "example": 1284 },
+                        "unanswered_rate_percentage": { "type": "number", "example": 7.0 }
+                      }
+                    },
+                    "recent_processing": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "document_name": { "type": "string", "example": "Exam-form-notice.pdf" },
+                          "status": { "type": "string", "enum": ["Ready", "Processing", "No text found"] },
+                          "when": { "type": "string", "example": "Today" }
+                        }
+                      }
+                    },
+                    "needs_attention": {
+                      "type": "object",
+                      "properties": {
+                        "failed_extractions_count": { "type": "integer", "example": 1 },
+                        "expiring_soon_count": { "type": "integer", "example": 2 },
+                        "unanswered_questions_count": { "type": "integer", "example": 3 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/conversations": {
+      "get": {
+        "summary": "List Conversations & Feedback",
+        "description": "7-day metrics and filterable table of student inquiries for Screen 5",
+        "parameters": [
+          { "name": "result_filter", "in": "query", "schema": { "type": "string", "enum": ["all", "Answered", "No source"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversation feedback history and 7-day stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "metrics": {
+                      "type": "object",
+                      "properties": {
+                        "total_questions_7d": { "type": "integer", "example": 1284 },
+                        "answered_with_sources_pct": { "type": "number", "example": 93.0 },
+                        "helpful_rating_pct": { "type": "number", "example": 88.0 }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "format": "uuid" },
+                          "question": { "type": "string", "example": "When does the exam form close?" },
+                          "result": { "type": "string", "enum": ["Answered", "No source"] },
+                          "source_used": { "type": "string", "example": "Exam-form-notice.pdf" },
+                          "feedback": { "type": "string", "enum": ["Helpful", "Not helpful", "Not rated"] },
+                          "created_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+

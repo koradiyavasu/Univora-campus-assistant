@@ -1,0 +1,131 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Univora Bot Settings & Test Chat API",
+    "version": "1.0.0",
+    "description": "Configuration management across 4 tabs and live Test Chat for Screen 4"
+  },
+  "paths": {
+    "/api/admin/settings": {
+      "get": {
+        "summary": "Get Bot Settings",
+        "description": "Retrieve current appearance, behaviour, retrieval, and access configuration",
+        "responses": {
+          "200": {
+            "description": "Current bot settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appearance": {
+                      "type": "object",
+                      "properties": {
+                        "bot_name": { "type": "string", "example": "Campus Assistant" },
+                        "brand_color": { "type": "string", "example": "#0F766E" },
+                        "welcome_message": { "type": "string" },
+                        "suggested_questions": { "type": "array", "items": { "type": "string" } },
+                        "position": { "type": "string", "example": "Bottom right" },
+                        "show_on_site": { "type": "boolean", "default": true }
+                      }
+                    },
+                    "behaviour": {
+                      "type": "object",
+                      "properties": {
+                        "instructions": { "type": "string" },
+                        "fallback_message": { "type": "string" },
+                        "show_source_links": { "type": "boolean" },
+                        "ask_clarifying": { "type": "boolean" },
+                        "answer_model": { "type": "string", "enum": ["Fast", "Better"] }
+                      }
+                    },
+                    "retrieval": {
+                      "type": "object",
+                      "properties": {
+                        "search_mode": { "type": "string", "enum": ["Semantic", "Keyword", "Hybrid"] },
+                        "passages_to_model": { "type": "integer", "default": 5 },
+                        "min_relevance": { "type": "number", "default": 0.65 },
+                        "prefer_newest_date": { "type": "boolean", "default": true },
+                        "search_ready_only": { "type": "boolean", "default": true }
+                      }
+                    },
+                    "access": {
+                      "type": "object",
+                      "properties": {
+                        "access_mode": { "type": "string", "enum": ["Public", "Students and faculty", "Faculty only"] },
+                        "allowed_domains": { "type": "string" },
+                        "rate_limit_per_hour": { "type": "integer", "default": 30 },
+                        "log_retention_days": { "type": "integer", "default": 90 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save Bot Settings",
+        "description": "Persist modified chatbot settings",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/paths/~1api~1admin~1settings/get/responses/200/content/application~1json/schema" } } }
+        },
+        "responses": {
+          "200": { "description": "Settings saved successfully. Changes are live." }
+        }
+      }
+    },
+    "/api/admin/settings/test-chat": {
+      "post": {
+        "summary": "Execute Test Chat",
+        "description": "Test a question in the split-view preview pane with optional unsaved setting overrides",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "question": { "type": "string", "example": "When does the exam form close?" },
+                  "override_settings": { "type": "object", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated test answer with debug source citations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "answer": { "type": "string" },
+                    "result_status": { "type": "string", "enum": ["Answered", "No source"] },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "document_title": { "type": "string" },
+                          "page_number": { "type": "integer" },
+                          "relevance_score": { "type": "number" },
+                          "chunk_text": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
